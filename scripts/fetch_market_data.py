@@ -104,6 +104,8 @@ def _history(ticker: str, start: date, as_of: date) -> tuple[pd.DataFrame, str, 
             alpaca_error = str(e)
     end = as_of + timedelta(days=1)
     hist = yf.Ticker(ticker).history(start=start.isoformat(), end=end.isoformat())
+    # During market hours Yahoo can include today's bar with no close yet.
+    hist = hist.dropna(subset=["Close"])
     return hist, "yahoo", alpaca_error
 
 

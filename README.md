@@ -89,6 +89,39 @@ APCA_API_SECRET_KEY=your-secret
 
 If an Alpaca request fails, the script falls back to Yahoo. Each JSON result has a `source` field showing which one it used, and technical results include `alpaca_error` when the fallback happened.
 
+## Options tools
+
+Two scripts for options income strategies (covered calls, cash-secured puts, the wheel, call spreads). Both print JSON and use the same Alpaca / Yahoo data setup as above.
+
+`scripts/options_tools.py` works with live option quotes:
+
+```bash
+# One expiry's quotes: bid, ask, mid, spread %, delta, implied vol
+uv run python scripts/options_tools.py chain --ticker SPY --expiry 2027-01-15 --type put --min-strike 680 --max-strike 740 --step 10
+
+# The contract nearest a target delta for each ticker, with premium, yield and trend
+uv run python scripts/options_tools.py scan --tickers ASML,AMZN,PLTR --expiry 2027-01-15 --type call --delta 0.15
+
+# Compare debit call spreads, with option-implied odds and contract counts for a budget
+uv run python scripts/options_tools.py spreads --ticker NVDA --expiries 2027-01-15,2027-02-19 --long 170,175 --short 200,210 --budget 2500
+```
+
+Alpaca quotes use its free indicative feed unless you set `ALPACA_OPTIONS_FEED=opra`. Without Alpaca keys, quotes come from Yahoo and delta is computed from Yahoo's implied volatility.
+
+`scripts/backtest_options.py` tests a strategy on price history with Black-Scholes premiums, opening a trade each monthly expiry:
+
+```bash
+uv run python scripts/backtest_options.py stats --ticker ASML                     # volatility, drawdowns, monthly move odds
+uv run python scripts/backtest_options.py covered-call --ticker ASML --delta 0.15  # sell monthly calls, buy back if in the money
+uv run python scripts/backtest_options.py covered-call --ticker ASML --otm 0.47 --hold-days 440   # long-dated calls
+uv run python scripts/backtest_options.py short-put --ticker SPY --delta 0.20
+uv run python scripts/backtest_options.py wheel --ticker SPY --delta 0.25 --margin-rate 0.0475
+uv run python scripts/backtest_options.py long-call --ticker SPY --moneyness 0.85 --hold-days 365 --margin-rate 0.0475
+uv run python scripts/backtest_options.py margin --ticker SPY --margin-rate 0.0475   # buy and hold with borrowed money
+```
+
+Premiums are model estimates (implied vol = `--iv-mult` × trailing realized vol), with no bid-ask spread, skew or early exits, so treat results as a comparison between strategies rather than a forecast. Run with `--help` for all options.
+
 ## Additional skills
 
 `skills/` also bundles 68 trading, DeFi and quant skills from [agiprolabs/claude-trading-skills](https://github.com/agiprolabs/claude-trading-skills) (MIT): market data APIs, on-chain analysis, backtesting, risk and position sizing, statistical and ML methods, execution, and tax tooling. Most target crypto and Solana; skills such as `risk-management`, `position-sizing`, `volatility-modeling`, `regime-detection`, `options-pricing` and `backtrader` apply to equities too. Claude picks them up automatically based on the request.
