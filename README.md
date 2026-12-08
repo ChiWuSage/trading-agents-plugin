@@ -71,7 +71,23 @@ VERDICT: Bull wins on fundamentals — no operational weakness identified. Risk 
 
 ## Data sources
 
-By default all data comes from Yahoo Finance via yfinance. To use [Alpaca](https://alpaca.markets) for price bars and news instead, set your key in the environment or in a `.env` file at the repo root:
+### Robinhood (preferred when connected)
+
+If the Robinhood MCP connector is connected to your Claude session, `/trading-analysis` pulls its market data from Robinhood first: the orchestrating agent fetches it once (Phase 0) and passes it to the analysts.
+
+| Data | From Robinhood | Still from the script |
+|------|----------------|-----------------------|
+| Price, technicals (EMA10, SMA50/200, RSI, MACD, Bollinger, ATR, last 10 closes, 52-week range) | ✅ live quote + Robinhood-computed indicators | only if Robinhood isn't connected |
+| Valuation (P/E, P/B, market cap), analyst ratings and price targets, next earnings date | ✅ | |
+| Growth, margins, balance sheet, quarterly statements | | yfinance |
+| Market context (S&P 500, VIX, SPY, QQQ, TLT, GLD, USO) | ✅ live levels | macro news from Yahoo / Alpaca |
+| Company news | (no news feed) | Yahoo / Alpaca |
+
+Robinhood data only exists inside a Claude session. For standalone scripts and backtests, use Yahoo or Alpaca as below.
+
+### Yahoo and Alpaca (scripts)
+
+By default the scripts get all data from Yahoo Finance via yfinance. To use [Alpaca](https://alpaca.markets) for price bars and news instead, set your key in the environment or in a `.env` file at the repo root:
 
 ```bash
 APCA_API_KEY_ID=your-key-id
